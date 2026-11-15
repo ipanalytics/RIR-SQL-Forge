@@ -323,19 +323,19 @@ This block is updated by the release workflow after a successful dataset build.
 
 | Metric | Value |
 | --- | ---: |
-| Total network rows | 7036665 |
-| Rows with contact email | 1782568 |
-| Rows without contact email | 5254097 |
-| Email coverage | 25.33% |
-| Rows with organisation name | 574062 |
-| Organisation coverage | 8.16% |
-| Rows with country | 404791 |
-| Country coverage | 5.75% |
-| Abuse mailbox matches | 453658 |
-| Fallback tech/admin email matches | 1328910 |
-| Normalized network rows | 7036665 |
-| Organisation rows | 120898 |
-| Contact rows | 219236 |
+| Total network rows | 7639312 |
+| Rows with contact email | 2377028 |
+| Rows without contact email | 5262284 |
+| Email coverage | 31.12% |
+| Rows with organisation name | 1161678 |
+| Organisation coverage | 15.21% |
+| Rows with country | 992581 |
+| Country coverage | 12.99% |
+| Abuse mailbox matches | 1040192 |
+| Fallback tech/admin email matches | 1336836 |
+| Normalized network rows | 7639312 |
+| Organisation rows | 121386 |
+| Contact rows | 219515 |
 
 Low contact coverage usually means the upstream RPSL objects do not expose an abuse mailbox or the contact reference points to a restricted/manual registry source.
 <!-- DATASET_STATS_END -->
