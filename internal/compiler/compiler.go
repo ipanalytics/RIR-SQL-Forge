@@ -31,6 +31,10 @@ type Options struct {
 	IncludeRIPE    bool
 	IncludeAPNIC   bool
 	IncludeAFRINIC bool
+	// RequireAFRINIC делает недоступность AFRINIC фатальной. По умолчанию нет:
+	// ftp.afrinic.net не отвечает с раннеров GitHub (TLS handshake timeout),
+	// и раньше это валило весь ночной билд, хотя остальные RIR были на месте.
+	RequireAFRINIC bool
 	ARINXMLPath    string
 	LACNICDBPath   string
 	LocalSources   []LocalSource
@@ -46,7 +50,7 @@ func Compile(ctx context.Context, opts Options, log io.Writer) error {
 		return err
 	}
 
-	sourceList, err := prepareSources(ctx, opts, log)
+	sourceList, skipped, err := prepareSources(ctx, opts, log)
 	if err != nil {
 		return err
 	}
@@ -101,6 +105,16 @@ func Compile(ctx context.Context, opts Options, log io.Writer) error {
 	fmt.Fprintf(log, "wrote %s\n", duckdbPath)
 	fmt.Fprintf(log, "wrote %s\n", parquetPath)
 	fmt.Fprintf(log, "wrote %s\n", statsJSONPath)
+	if len(skipped) > 0 {
+		// пропуск обязан доехать до release notes, иначе неполный датасет выглядит полным
+		note := fmt.Sprintf("\n## Skipped sources\n\nDataset built without %s: the RIR host did not answer from this runner "+
+			"(see build log). Re-run with `-require-afrinic` to make it fatal.\n", strings.Join(skipped, ", "))
+		if f, err := os.OpenFile(statsMarkdownPath, os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+			_, _ = f.WriteString(note)
+			_ = f.Close()
+		}
+		fmt.Fprintf(log, "WARNING: датасет без %s (записано в %s)\n", strings.Join(skipped, ", "), statsMarkdownPath)
+	}
 	fmt.Fprintf(log, "wrote %s\n", statsMarkdownPath)
 	fmt.Fprintf(log, "coverage: %.2f%% rows with contact email (%d/%d)\n", stats.EmailCoveragePct, stats.NetworksWithEmail, stats.TotalNetworks)
 	return nil
@@ -116,7 +130,7 @@ func (o Options) withDefaults() Options {
 	return o
 }
 
-func prepareSources(ctx context.Context, opts Options, log io.Writer) ([]sources.Source, error) {
+func prepareSources(ctx context.Context, opts Options, log io.Writer) ([]sources.Source, []string, error) {
 	var sourceList []sources.Source
 	for _, local := range opts.LocalSources {
 		if local.Path == "" {
@@ -142,20 +156,37 @@ func prepareSources(ctx context.Context, opts Options, log io.Writer) ([]sources
 
 	if opts.SkipDownload {
 		fmt.Fprintln(log, "public downloads skipped")
-		return sourceList, nil
+		return sourceList, nil, nil
 	}
 
 	client := downloader.Client{}
+	var skipped []string
 	for _, src := range sources.Public(opts.IncludeRIPE, opts.IncludeAPNIC, opts.IncludeAFRINIC) {
 		fmt.Fprintf(log, "downloading %s %s from %s\n", src.RIR, src.ObjectHint, src.URL)
 		downloaded, err := client.Download(ctx, opts.WorkDir, src)
 		if err != nil {
-			return nil, err
+			if tolerableMissing(src.RIR, opts) {
+				fmt.Fprintf(log, "WARNING: %s недоступен, собираю без него: %v\n", src.RIR, err)
+				skipped = append(skipped, src.RIR)
+				continue
+			}
+			return nil, nil, err
 		}
 		fmt.Fprintf(log, "downloaded %s %s to %s\n", downloaded.RIR, downloaded.ObjectHint, downloaded.LocalPath)
 		sourceList = append(sourceList, downloaded)
 	}
-	return sourceList, nil
+	return sourceList, skipped, nil
+}
+
+// tolerableMissing отвечает, можно ли собрать датасет без этого RIR. Пропуск
+// допускается только для AFRINIC и только когда не выставлен -require-afrinic:
+// их ftp-хост закрыт для раннеров GitHub, и билд не должен падать из-за этого,
+// но пропуск обязан быть виден в отчёте.
+func tolerableMissing(rir string, opts Options) bool {
+	if opts.RequireAFRINIC {
+		return false
+	}
+	return strings.EqualFold(rir, "AFRINIC")
 }
 
 func ingestSources(ctx context.Context, store *db.Store, sourceList []sources.Source, log io.Writer) error {

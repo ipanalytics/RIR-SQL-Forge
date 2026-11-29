@@ -120,3 +120,23 @@ func TestCompileLACNICFixtureAndARINSkip(t *testing.T) {
 		t.Fatalf("LACNIC CSV missing contact:\n%s", string(body))
 	}
 }
+
+func TestTolerableMissingOnlyAFRINICAndOnlyWhenNotRequired(t *testing.T) {
+	cases := []struct {
+		rir     string
+		require bool
+		want    bool
+	}{
+		{"AFRINIC", false, true},
+		{"afrinic", false, true},
+		{"AFRINIC", true, false},
+		{"RIPE", false, false},
+		{"APNIC", false, false},
+	}
+	for _, c := range cases {
+		got := tolerableMissing(c.rir, Options{RequireAFRINIC: c.require})
+		if got != c.want {
+			t.Fatalf("tolerableMissing(%q, require=%v) = %v, хочу %v", c.rir, c.require, got, c.want)
+		}
+	}
+}

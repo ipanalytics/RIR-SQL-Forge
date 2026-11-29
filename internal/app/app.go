@@ -61,6 +61,8 @@ func runCompile(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	fs.BoolVar(&opts.IncludeRIPE, "ripe", true, "include RIPE public RPSL data")
 	fs.BoolVar(&opts.IncludeAPNIC, "apnic", true, "include APNIC public RPSL data")
 	fs.BoolVar(&opts.IncludeAFRINIC, "afrinic", true, "include AFRINIC public RPSL data")
+	fs.BoolVar(&opts.RequireAFRINIC, "require-afrinic", false,
+		"fail the build when AFRINIC data cannot be downloaded (default: skip it and record the gap in the stats)")
 	fs.StringVar(&opts.ARINXMLPath, "arin-xml", "", "optional local ARIN bulk XML path; skipped when empty")
 	fs.StringVar(&opts.LACNICDBPath, "lacnic-db", "", "optional local LACNIC RPSL database path; skipped when empty")
 	fs.Var(&localInputs, "source", "local RPSL source in RIR=PATH form; may be repeated and implies fixture/local ingestion")
