@@ -323,21 +323,25 @@ This block is updated by the release workflow after a successful dataset build.
 
 | Metric | Value |
 | --- | ---: |
-| Total network rows | 7654327 |
-| Rows with contact email | 2389028 |
-| Rows without contact email | 5265299 |
-| Email coverage | 31.21% |
-| Rows with organisation name | 1172473 |
-| Organisation coverage | 15.32% |
-| Rows with country | 1003367 |
-| Country coverage | 13.11% |
-| Abuse mailbox matches | 1050636 |
-| Fallback tech/admin email matches | 1338392 |
-| Normalized network rows | 7654327 |
-| Organisation rows | 121560 |
-| Contact rows | 219735 |
+| Total network rows | 7311104 |
+| Rows with contact email | 2188636 |
+| Rows without contact email | 5122468 |
+| Email coverage | 29.94% |
+| Rows with organisation name | 1149154 |
+| Organisation coverage | 15.72% |
+| Rows with country | 980227 |
+| Country coverage | 13.41% |
+| Abuse mailbox matches | 1049419 |
+| Fallback tech/admin email matches | 1139217 |
+| Normalized network rows | 7311104 |
+| Organisation rows | 117793 |
+| Contact rows | 192042 |
 
 Low contact coverage usually means the upstream RPSL objects do not expose an abuse mailbox or the contact reference points to a restricted/manual registry source.
+
+## Skipped sources
+
+Dataset built without AFRINIC: the RIR host did not answer from this runner (see build log). Re-run with `-require-afrinic` to make it fatal.
 <!-- DATASET_STATS_END -->
 
 ---
